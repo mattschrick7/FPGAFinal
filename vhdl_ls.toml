@@ -1,0 +1,5 @@
+# VHDL LS (VS Code "VHDL LS" extension) library mapping.
+# Vivado's real unisim library is replaced by small stand-ins for code navigation.
+[libraries]
+work.files = ["rtl/**/*.vhd", "sim/tb/*.vhd"]
+unisim.files = ["sim/stubs/unisim_stubs.vhd"]

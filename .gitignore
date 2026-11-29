@@ -1,0 +1,20 @@
+# Vivado (regenerate with scripts/create_project.tcl)
+vivado/
+.Xil/
+*.jou
+*.log
+*.str
+reports/
+# simulation
+sim/build/
+*.ghw
+*.vcd
+*.o
+*.cf
+# python
+__pycache__/
+*.pyc
+python/model/quant_scales.npy
+# editors
+.vscode/
+*.swp
