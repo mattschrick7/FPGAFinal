@@ -1,13 +1,3 @@
--- Triple-buffer bookkeeping for the three RGB565 frames in SRAM.
---
--- Roles: cam_buf (camera writing), disp_buf (newest complete frame),
--- plus buffers pinned by the VGA (the one it is scanning out this frame),
--- the NN input loader and the UART frame dump.
---
--- When the camera finishes a frame it becomes the new disp_buf and the
--- camera moves to a buffer nobody is using. If every other buffer is busy,
--- the frame is dropped (camera rewrites the same buffer). In picture mode
--- disp_buf is frozen, so the display and NN keep using the same still frame.
 library ieee;
 use ieee.std_logic_1164.all;
 use work.fpga_pkg.all;
@@ -32,9 +22,16 @@ entity frame_buffer_mgr is
 end entity;
 
 architecture rtl of frame_buffer_mgr is
+  ---------------------------------------------------------------------------
+  -- Current roles and reader locks
+  ---------------------------------------------------------------------------
+  -- Several readers may share one completed frame. The camera must always
+  -- have a different buffer from every protected reader.
   signal cam_r  : natural range 0 to 2 := 0;
   signal disp_r : natural range 0 to 2 := 1;
   signal nn_r, dbg_r : natural range 0 to 2 := 1;
+  -- Delayed lock levels detect a new acquisition and retain old protection
+  -- through the edge where a reader releases its lock.
   signal nn_l, dbg_l : std_logic := '0';
   signal have_r : std_logic := '0';
   signal drop_r : std_logic := '0';
@@ -47,19 +44,31 @@ begin
   dropped <= drop_r;
 
   process(clk)
+    -- A temporary protection mask, rebuilt for each attempted rotation.
+    -- free_i = -1 means there is no safe destination for the next camera frame.
     variable busy : std_logic_vector(0 to 2);
     variable free_i : integer range -1 to 2;
   begin
     if rising_edge(clk) then
+      -- Report each dropped publication as a single clock pulse.
       drop_r <= '0';
       if rst = '1' then
+        -- These are initial role assignments, not valid stored images.
+        -- have_r stays low until the first complete frame is published.
         cam_r <= 0;
         disp_r <= 1;
+        nn_r <= 1;
+        dbg_r <= 1;
         nn_l <= '0';
         dbg_l <= '0';
         have_r <= '0';
       else
-        -- locks latch the display buffer at the moment they are taken
+        ---------------------------------------------------------------------
+        -- Reader acquisition
+        ---------------------------------------------------------------------
+        -- On a low-to-high lock transition, snapshot the published frame.
+        -- Hold that index even if newer camera frames arrive. The reader
+        -- must allow this registered selection to update before reading it.
         if nn_lock = '1' and nn_l = '0' then
           nn_r <= disp_r;
         end if;
@@ -69,15 +78,29 @@ begin
         end if;
         dbg_l <= dbg_lock;
 
+        ---------------------------------------------------------------------
+        -- Publish a completed image and choose the next writable buffer
+        ---------------------------------------------------------------------
         if cam_done = '1' then
           if picture = '1' and have_r = '1' then
+            -- Keep the existing still image. The camera can keep capturing
+            -- into its own buffer without changing what readers see.
+            -- Before the FIRST image, allow publication even in picture mode.
             null;                                 -- frozen: camera reuses its buffer
           else
+            -- Protect the incoming completed frame, the published frame,
+            -- the VGA snapshot, and any older frames still locked by readers.
             busy := (others => '0');
             busy(cam_r) := '1';                   -- becomes the new display buffer
+            busy(disp_r) := '1';                  -- a same-edge reader can take this frame
             busy(vga_buf) := '1';
+            -- Signal assignments above take effect after this process.
+            -- A newly asserted lock therefore still has nn_l/dbg_l = '0';
+            -- reserving disp_r above protects its same-edge acquisition.
             if nn_l = '1' then busy(nn_r) := '1'; end if;
             if dbg_l = '1' then busy(dbg_r) := '1'; end if;
+            -- Walking downward and overwriting free_i selects the lowest
+            -- available index. Which free index wins is not otherwise special.
             free_i := -1;
             for i in 2 downto 0 loop
               if busy(i) = '0' then
@@ -85,10 +108,14 @@ begin
               end if;
             end loop;
             if free_i >= 0 then
+              -- Rotate roles atomically; no SRAM copying is necessary.
+              -- VGA adopts disp_r at its next vertical-blank snapshot.
               disp_r <= cam_r;
               cam_r <= free_i;
               have_r <= '1';
             else
+              -- Do not publish this frame: there would be nowhere safe for
+              -- the next capture. Reuse cam_r and leave all readers intact.
               drop_r <= '1';
             end if;
           end if;

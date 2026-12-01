@@ -1,12 +1,3 @@
--- Pops camera bytes from the CDC FIFO and writes them into the current
--- camera frame buffer. A byte flagged sof restarts the frame at offset 0.
--- frame_done pulses after exactly FRAME_BYTES bytes; short frames (sof
--- arriving early) are discarded, extra bytes are ignored until the next sof.
--- After frame_done, pause input for one clock so frame_buffer_mgr can rotate
--- buf before a queued SOF is accepted. Never pop the source during reset.
---
--- Data path: camera FIFO -> one-byte holding registers -> shared SRAM port.
--- The camera's clock-domain crossing is handled upstream, not in this module.
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
