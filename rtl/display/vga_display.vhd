@@ -4,7 +4,8 @@
 -- Two 160-pixel line buffers: while source line sy is on screen (4 VGA
 -- lines) the next line is fetched from SRAM into the other buffer. The frame
 -- buffer index and the box registers are latched once per frame during
--- vertical blanking, so a frame never tears.
+-- vertical blanking.
+
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
@@ -15,8 +16,8 @@ entity vga_display is
     clk        : in  std_logic;
     rst        : in  std_logic;
     disp_buf   : in  natural range 0 to 2;
-    have_frame : in  std_logic;                  -- else show colour bars
-    vga_buf    : out natural range 0 to 2;       -- buffer being scanned out
+    have_frame : in  std_logic; -- else show colour bars
+    vga_buf    : out natural range 0 to 2; -- buffer being scanned out
     boxes      : in  box_array_t;
     -- SRAM port (read only)
     m_req   : out std_logic;
@@ -30,7 +31,7 @@ entity vga_display is
 end entity;
 
 architecture rtl of vga_display is
-  constant FETCH_V0 : natural := 500;          -- vblank line where line 0 is fetched
+  constant FETCH_V0 : natural := 500; -- vblank line where line 0 is fetched
 
   signal div : unsigned(1 downto 0) := (others => '0');
   signal pix_en : std_logic := '0';
@@ -83,9 +84,7 @@ begin
     port map (clk => clk, rst => rst, pix_en => pix_en, hcount => h, vcount => v,
               active => act, hsync => hs, vsync => vs, frame_start => open);
 
-  ---------------------------------------------------------------------------
   -- fetch scheduling (once per VGA line, at h = 0)
-  ---------------------------------------------------------------------------
   process(clk)
     variable sy : natural range 0 to 255;
   begin
@@ -96,7 +95,7 @@ begin
         have_l <= '0';
       elsif pix_en = '1' and h = 0 then
         if v = FETCH_V0 then
-          vbuf <= disp_buf;                     -- latch frame + boxes for next frame
+          vbuf <= disp_buf; -- latch frame + boxes for next frame
           have_l <= have_frame;
           bx <= boxes;
           f_line <= 0;
@@ -106,7 +105,7 @@ begin
           sy := to_integer(v(9 downto 2));
           if sy < FRAME_H-1 then
             f_line <= sy + 1;
-            f_bank <= not v(2);                 -- bank of line sy+1
+            f_bank <= not v(2); -- bank of line sy+1
             f_go <= '1';
           end if;
         end if;
@@ -114,9 +113,8 @@ begin
     end if;
   end process;
 
-  ---------------------------------------------------------------------------
+  
   -- fetcher: 320 byte reads -> 160 RGB565 words in the line buffer
-  ---------------------------------------------------------------------------
   process(clk)
   begin
     if rising_edge(clk) then
@@ -167,9 +165,7 @@ begin
     end if;
   end process;
 
-  ---------------------------------------------------------------------------
-  -- pixel pipeline (advances on pix_en)
-  ---------------------------------------------------------------------------
+  -- pixel pipeline advancing on pix_en
   process(clk)
     variable hit : std_logic;
     variable band : natural range 0 to 7;
@@ -209,9 +205,9 @@ begin
         elsif have_l = '0' then
           r_o <= bar1(11 downto 8); g_o <= bar1(7 downto 4); b_o <= bar1(3 downto 0);
         else
-          r_o <= lb_q(15 downto 12);          -- R5 top 4 bits
-          g_o <= lb_q(10 downto 7);           -- G6 top 4 bits
-          b_o <= lb_q(4 downto 1);            -- B5 top 4 bits
+          r_o <= lb_q(15 downto 12); -- R5 top 4 bits
+          g_o <= lb_q(10 downto 7); -- G6 top 4 bits
+          b_o <= lb_q(4 downto 1); -- B5 top 4 bits
         end if;
       end if;
     end if;
