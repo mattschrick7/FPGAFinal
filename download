@@ -1,0 +1,14 @@
+# Vivado temporary/build products
+.Xil/
+*.jou
+*.log
+*.str
+*.cache/
+*.runs/
+*.sim/
+*.hw/
+*.ip_user_files/
+*.gen/
+*.Xil/
+.DS_Store
+__pycache__/
