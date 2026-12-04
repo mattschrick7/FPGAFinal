@@ -196,7 +196,11 @@ begin
   -- LEDs
   ---------------------------------------------------------------------------
   led(0) <= cam_ok;
-  led(1) <= heartbeat;
+  -- led(1) <= heartbeat;
+
+  -- LED1 lights when the latest completed inference found a face.
+  led(1) <= '1' when nboxes > 0 else '0';
+
   led0_r <= not cam_ovf;
   led0_g <= picture;            -- active low: on in video mode
   led0_b <= not picture;        -- on in picture mode
