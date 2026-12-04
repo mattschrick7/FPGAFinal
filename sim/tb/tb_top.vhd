@@ -9,7 +9,7 @@ use ieee.numeric_std.all;
 use std.textio.all;
 
 entity tb_top is
-  generic (VEC : string := "../vectors/face_left06");
+  generic (VEC : string := "../vectors/face_left06"; TYSON : boolean := false);
 end entity;
 
 architecture sim of tb_top is
@@ -32,7 +32,7 @@ begin
   siod <= 'H';                                           -- external pull-up
 
   u_dut : entity work.top
-    generic map (CAM_DELAY_MS => 0, CAM_SCCB_HZ => 2_000_000)
+    generic map (USE_TYSON_NN => TYSON, CAM_DELAY_MS => 0, CAM_SCCB_HZ => 2_000_000)
     port map (sysclk => clk12, btn => btn, led => led, led0_r => lr, led0_g => lg, led0_b => lb,
               uart_rxd_out => utx, uart_txd_in => urx,
               MemAdr => ma, MemDB => mdb, RamOEn => oen, RamWEn => wen, RamCEn => cen,

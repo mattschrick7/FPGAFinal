@@ -5,7 +5,7 @@ use ieee.std_logic_1164.all;
 
 entity camera_top is
   generic (
-    CLK_HZ   : natural := 100_000_000;
+    CLK_HZ   : natural := 75_000_000;
     SCCB_HZ  : natural := 100_000;
     DELAY_MS : natural := 10
   );

@@ -6,7 +6,7 @@ use ieee.numeric_std.all;
 
 entity debounce is
   generic (
-    CLK_HZ : natural := 100_000_000;
+    CLK_HZ : natural := 75_000_000;
     MS     : natural := 10
   );
   port (

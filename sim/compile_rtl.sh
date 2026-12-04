@@ -14,6 +14,10 @@ for f in \
   rtl/memory/sram_ctrl.vhd rtl/memory/frame_buffer_mgr.vhd rtl/memory/cam_writer.vhd \
   rtl/display/vga_timing.vhd rtl/display/vga_display.vhd \
   rtl/nn/nn_input_loader.vhd rtl/nn/nn_engine.vhd rtl/post/postproc.vhd rtl/nn/nn_top.vhd \
+  rtl/tyson/tnn_pkg.vhd rtl/tyson/layer_cfg_pkg.vhd rtl/tyson/rq_pkg.vhd \
+  rtl/tyson/gen/tyson_rom_pkg.vhd rtl/tyson/gen/tyson_post_pkg.vhd \
+  rtl/tyson/Ram.vhd rtl/tyson/ROMWrapper.vhd rtl/tyson/sequencer.vhd rtl/tyson/convEngine.vhd \
+  rtl/tyson/tyson_loader.vhd rtl/tyson/tyson_nn.vhd rtl/tyson/tyson_post.vhd rtl/tyson/tyson_top.vhd \
   rtl/debug/uart.vhd rtl/debug/debug_uart.vhd rtl/top.vhd
 do
   $GHDL -a --std=08 -P"$W" "$ROOT/$f"

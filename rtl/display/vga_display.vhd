@@ -83,14 +83,18 @@ begin
   m_req <= request_reg;
   m_addr <= address_reg;
 
-  -- Pixel enable: one pulse for every four 100 MHz system-clock cycles
+  -- Pixel enable: one pulse for every three 75 MHz system-clock cycles (25 MHz)
   process(clk)
   begin
     if rising_edge(clk) then
       if rst = '1' then divider <= (others => '0'); pix_en <= '0';
       else
-        divider <= divider + 1;
-        if divider = 3 then 
+        if divider = 2 then
+          divider <= (others => '0');
+        else
+          divider <= divider + 1;
+        end if;
+        if divider = 2 then 
           pix_en <= '1'; 
         else 
           pix_en <= '0'; 

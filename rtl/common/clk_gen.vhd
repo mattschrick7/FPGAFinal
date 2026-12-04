@@ -1,5 +1,5 @@
--- 12 MHz board clock -> 100 MHz system clock + 24 MHz camera XCLK.
--- VCO = 12 MHz * 50 = 600 MHz; /6 = 100 MHz; /25 = 24 MHz.
+-- 12 MHz board clock -> 75 MHz system clock + 24 MHz camera XCLK.
+-- VCO = 12 MHz * 50 = 600 MHz; /8 = 75 MHz; /25 = 24 MHz.
 -- Uses the MMCME2_BASE primitive directly so no Clocking Wizard IP is needed.
 library ieee;
 use ieee.std_logic_1164.all;
@@ -25,7 +25,7 @@ begin
       DIVCLK_DIVIDE    => 1,
       CLKFBOUT_MULT_F  => 50.0,
       CLKFBOUT_PHASE   => 0.0,
-      CLKOUT0_DIVIDE_F => 6.0,
+      CLKOUT0_DIVIDE_F => 8.0,
       CLKOUT1_DIVIDE   => 25,
       STARTUP_WAIT     => FALSE
     )

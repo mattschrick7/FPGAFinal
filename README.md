@@ -25,11 +25,35 @@ Oluwademilade Adeniran · Tyson Bhalla · Nick Pham · Matthew Schricker
 | Vivado synthesis / timing | **not run yet** (no Vivado where this was written). See *Bring-up* below |
 | On hardware | **not tested yet**: OV7670 register values and the Pmod VGA pin order need a check on the bench |
 
-Expected performance: **191 ms per inference** with the SRAM to itself, and
+Expected performance of the older `rtl/nn` engine (at the original 100 MHz): **191 ms per inference** with the SRAM to itself, and
 200–260 ms in the full system (the VGA and camera have SRAM priority), so
 **~4–5 detections/s**. Video runs at the full 60 Hz VGA / ~30 fps camera rate regardless.
 
 ---
+
+## Combined build (start here)
+
+**`vivado_combined/`** is one folder with every source, the pin file and the
+Vivado scripts. Open it in Vivado and generate the bitstream; see
+[vivado_combined/README.md](vivado_combined/README.md). With no VGA monitor,
+**led1 lights when a face is detected**.
+
+How the team's code is combined:
+
+**Face detection** runs on Tyson's NN. All of its activations stay in on-chip
+BRAM, so an inference takes **~19 ms at 75 MHz (about 50 detections/s)**, against
+~270 ms for the SRAM-based `rtl/nn` engine. `tb_tyson` checks every one of the
+70,296 feature-map RAM writes against `python/tyson_model.py` (a bit-exact
+model of Tyson's integer math), and the boxes that model finds match the float
+YuNet model's within a few pixels on the test images.
+
+| Part | Used in the build | Notes |
+|---|---|---|
+| Camera wiring (Nick, `nicknew/camera_pins.xdc`) | yes, in `constraints/cmod_a7.xdc` | Nick's camera pins replace the old ones. `nicknew/` stays as Nick's standalone UART frame-grab test |
+| Camera RTL (Nick, `nicknew/*.vhd`) | no | `rtl/camera/` does the same job (SCCB init, DVP capture) and feeds the SRAM frame buffers through a CDC FIFO; Nick's top captures into BRAM and streams over UART at 12 MHz with a Clocking Wizard IP. Both read MSB-first RGB565, so the byte order matches |
+| Memory + display (Demi, `rtl/memory`, `rtl/display`) | yes | passes `tb_video` |
+| NN (Tyson, `tyson_nn/`) | **yes, the default** (`rtl/tyson/`) | Tyson's engine, sequencer, RAM and layer table, unchanged in function. The Block Memory Generator IPs are replaced by inferred ROMs built from his `.coe` files, the file reader by `tyson_loader` (reads the camera frame from Demi's SRAM), and `tyson_post` decodes his head outputs into boxes using the scales in `tyson_nn/manifest.csv`. Set `USE_TYSON_NN => false` in `top.vhd` to build the older `rtl/nn/` engine instead |
+| Post-processing, UART (Matthew) | yes | |
 
 ## Quick start
 
@@ -89,7 +113,7 @@ docs/WIRING.md
 ## Architecture
 
 ```
-            PCLK domain              |                 100 MHz system domain
+            PCLK domain              |                 75 MHz system domain 
                                      |
  OV7670 --DVP--> dvp_capture --> async_fifo --> cam_writer --+
    ^  ^                              |                        |      +-------------------+
@@ -105,9 +129,11 @@ docs/WIRING.md
                                      |   frame_buffer_mgr (which frame is camera / display / locked)
 ```
 
-* **Two clock domains**: camera PCLK and the 100 MHz system clock. VGA runs in the
-  system domain with a 25 MHz pixel *enable* (clk/4), which removes a CDC from the
-  SRAM path. 12 MHz board clock → MMCM → 100 MHz system clock and the 24 MHz camera XCLK.
+* **Two clock domains**: camera PCLK and the 75 MHz system clock. VGA runs in the
+  system domain with a 25 MHz pixel *enable* (clk/3), which removes a CDC from the
+  SRAM path. 12 MHz board clock → MMCM → 75 MHz system clock and the 24 MHz camera XCLK.
+  The system clock was lowered from 100 MHz so the single-cycle requant stages in
+  Tyson's `convEngine` (51-bit round/shift/saturate, 32×19 multiply) have time to settle.
 * **SRAM memory map**
 
   | Address | Contents |
@@ -224,7 +250,7 @@ Based on the split in the proposal:
    overflowed. Live video should replace the colour bars.
    Use `python3 python/uart_viewer.py --port <COMx>` to grab frames and tune the
    OV7670 registers in `rtl/camera/ov7670_init.vhd` (colour, exposure, byte order).
-4. **Detection**: led1 blinks once per inference. Compare the FPGA boxes (green) and the
+4. **Detection**: led1 lights while a face is detected (held for at least 0.5 s). Compare the FPGA boxes (green) and the
    Python model's boxes (magenta) in the viewer on the same frame.
    They should match exactly; if they don't, it's a hardware/integration bug, not the model.
 5. Recalibrate on real frames (`export_vhdl.py --calib-dir`) and tune `--score`.

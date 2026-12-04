@@ -43,7 +43,7 @@ architecture sim of tb_post is
     file_close(f);
   end procedure;
 begin
-  clk <= not clk after 5 ns when not finished;
+  clk <= not clk after 6.666666667 ns when not finished;   -- 75 MHz
 
   u_sram_model : entity work.sram_model
     port map (addr => sa, dq => dq, ce_n => ce_n, oe_n => oe_n, we_n => we_n);

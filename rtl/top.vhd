@@ -3,7 +3,7 @@
 --
 --   btn0 : reset
 --   btn1 : toggle picture mode (freeze the frame; boxes stay on the still)
---   led0 : camera configured        led1 : toggles after every inference
+--   led0 : camera configured        led1 : face detected (held >= 0.5 s)
 --   RGB  : green = video mode, blue = picture mode, red = camera FIFO overflow
 --   UART : 921600 8N1 debug port (python/uart_viewer.py)
 library ieee;
@@ -15,6 +15,9 @@ use work.fpga_pkg.all;
 
 entity top is
   generic (
+    -- true: Tyson's NN (rtl/tyson, activations in on-chip BRAM)
+    -- false: the SRAM-based YuNet engine (rtl/nn, bit-exact with python/yunet_model.py)
+    USE_TYSON_NN : boolean := true;
     CAM_DELAY_MS : natural := 10;
     CAM_SCCB_HZ  : natural := 100_000;
     UART_BAUD    : natural := 921_600
@@ -77,6 +80,12 @@ architecture rtl of top is
   signal boxes_upd, nn_busy : std_logic;
   signal last_cycles : unsigned(31 downto 0);
   signal status : std_logic_vector(7 downto 0);
+
+  -- face LED: on while the latest inference has a box, and held on for
+  -- FACE_HOLD cycles after the last face so a single hit is visible
+  constant FACE_HOLD : natural := SYS_CLK_HZ / 2;   -- 0.5 s
+  signal face_cnt : natural range 0 to FACE_HOLD := 0;
+  signal face_led : std_logic := '0';
 begin
   ---------------------------------------------------------------------------
   -- clocks and reset
@@ -167,15 +176,29 @@ begin
   ---------------------------------------------------------------------------
   -- neural network
   ---------------------------------------------------------------------------
-  u_nn : entity work.nn_top
-    port map (
-      clk => clk, rst => rst, enable => cam_ok, have_frame => have_frame,
-      lock => nn_lock, lock_buf => nn_buf,
-      boxes => boxes, num_boxes => nboxes, boxes_upd => boxes_upd, busy => nn_busy,
-      last_cycles => last_cycles,
-      m_req => p_req(PORT_NN), m_we => p_we(PORT_NN), m_addr => p_addr(PORT_NN),
-      m_wdata => p_wdata(PORT_NN), m_ack => p_ack(PORT_NN), m_rdata => rdata,
-      dbg_layer_done => open, dbg_layer => open);
+  g_tyson : if USE_TYSON_NN generate
+    u_nn : entity work.tyson_top
+      port map (
+        clk => clk, rst => rst, enable => cam_ok, have_frame => have_frame,
+        lock => nn_lock, lock_buf => nn_buf,
+        boxes => boxes, num_boxes => nboxes, boxes_upd => boxes_upd, busy => nn_busy,
+        last_cycles => last_cycles,
+        m_req => p_req(PORT_NN), m_we => p_we(PORT_NN), m_addr => p_addr(PORT_NN),
+        m_wdata => p_wdata(PORT_NN), m_ack => p_ack(PORT_NN), m_rdata => rdata,
+        dbg_wr_en => open, dbg_wr_addr => open, dbg_wr_data => open);
+  end generate;
+
+  g_yunet : if not USE_TYSON_NN generate
+    u_nn : entity work.nn_top
+      port map (
+        clk => clk, rst => rst, enable => cam_ok, have_frame => have_frame,
+        lock => nn_lock, lock_buf => nn_buf,
+        boxes => boxes, num_boxes => nboxes, boxes_upd => boxes_upd, busy => nn_busy,
+        last_cycles => last_cycles,
+        m_req => p_req(PORT_NN), m_we => p_we(PORT_NN), m_addr => p_addr(PORT_NN),
+        m_wdata => p_wdata(PORT_NN), m_ack => p_ack(PORT_NN), m_rdata => rdata,
+        dbg_layer_done => open, dbg_layer => open);
+  end generate;
 
   ---------------------------------------------------------------------------
   -- UART debug
@@ -196,10 +219,24 @@ begin
   -- LEDs
   ---------------------------------------------------------------------------
   led(0) <= cam_ok;
-  -- led(1) <= heartbeat;
-
-  -- LED1 lights when the latest completed inference found a face.
-  led(1) <= '1' when nboxes > 0 else '0';
+  -- LED1 lights when a face is detected. Works without a VGA monitor.
+  process(clk)
+  begin
+    if rising_edge(clk) then
+      if rst = '1' then
+        face_cnt <= 0;
+        face_led <= '0';
+      elsif nboxes > 0 then
+        face_cnt <= FACE_HOLD;
+        face_led <= '1';
+      elsif face_cnt /= 0 then
+        face_cnt <= face_cnt - 1;
+      else
+        face_led <= '0';
+      end if;
+    end if;
+  end process;
+  led(1) <= face_led;
 
   led0_r <= not cam_ovf;
   led0_g <= picture;            -- active low: on in video mode
