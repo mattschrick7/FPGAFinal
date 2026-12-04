@@ -40,12 +40,19 @@ Vivado scripts. Open it in Vivado and generate the bitstream; see
 
 How the team's code is combined:
 
+**Face detection** runs on Tyson's NN. All of its activations stay in on-chip
+BRAM, so an inference takes **~14 ms (about 70 detections/s)**, against
+~200 ms for the SRAM-based `rtl/nn` engine. `tb_tyson` checks every one of the
+70,296 feature-map RAM writes against `python/tyson_model.py` (a bit-exact
+model of Tyson's integer math), and the boxes that model finds match the float
+YuNet model's within a few pixels on the test images.
+
 | Part | Used in the build | Notes |
 |---|---|---|
 | Camera wiring (Nick, `nicknew/camera_pins.xdc`) | yes, in `constraints/cmod_a7.xdc` | Nick's camera pins replace the old ones. `nicknew/` stays as Nick's standalone UART frame-grab test |
 | Camera RTL (Nick, `nicknew/*.vhd`) | no | `rtl/camera/` does the same job (SCCB init, DVP capture) and feeds the SRAM frame buffers through a CDC FIFO; Nick's top captures into BRAM and streams over UART at 12 MHz with a Clocking Wizard IP. Both read MSB-first RGB565, so the byte order matches |
 | Memory + display (Demi, `rtl/memory`, `rtl/display`) | yes | passes `tb_video` |
-| NN (Tyson, `tyson_nn/`) | no | needs Block Memory Generator IP that isn't in the repo, reads its input image from a file (`fileRead`, simulation only, not in the repo either), and stops at the raw head outputs (no box decode/NMS). `rtl/nn/` is the engine wired into `top.vhd`, and it is bit-exact with the Python model |
+| NN (Tyson, `tyson_nn/`) | **yes, the default** (`rtl/tyson/`) | Tyson's engine, sequencer, RAM and layer table, unchanged in function. The Block Memory Generator IPs are replaced by inferred ROMs built from his `.coe` files, the file reader by `tyson_loader` (reads the camera frame from Demi's SRAM), and `tyson_post` decodes his head outputs into boxes using the scales in `tyson_nn/manifest.csv`. Set `USE_TYSON_NN => false` in `top.vhd` to build the older `rtl/nn/` engine instead |
 | Post-processing, UART (Matthew) | yes | |
 
 ## Quick start

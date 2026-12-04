@@ -15,6 +15,9 @@ use work.fpga_pkg.all;
 
 entity top is
   generic (
+    -- true: Tyson's NN (rtl/tyson, activations in on-chip BRAM)
+    -- false: the SRAM-based YuNet engine (rtl/nn, bit-exact with python/yunet_model.py)
+    USE_TYSON_NN : boolean := true;
     CAM_DELAY_MS : natural := 10;
     CAM_SCCB_HZ  : natural := 100_000;
     UART_BAUD    : natural := 921_600
@@ -173,15 +176,29 @@ begin
   ---------------------------------------------------------------------------
   -- neural network
   ---------------------------------------------------------------------------
-  u_nn : entity work.nn_top
-    port map (
-      clk => clk, rst => rst, enable => cam_ok, have_frame => have_frame,
-      lock => nn_lock, lock_buf => nn_buf,
-      boxes => boxes, num_boxes => nboxes, boxes_upd => boxes_upd, busy => nn_busy,
-      last_cycles => last_cycles,
-      m_req => p_req(PORT_NN), m_we => p_we(PORT_NN), m_addr => p_addr(PORT_NN),
-      m_wdata => p_wdata(PORT_NN), m_ack => p_ack(PORT_NN), m_rdata => rdata,
-      dbg_layer_done => open, dbg_layer => open);
+  g_tyson : if USE_TYSON_NN generate
+    u_nn : entity work.tyson_top
+      port map (
+        clk => clk, rst => rst, enable => cam_ok, have_frame => have_frame,
+        lock => nn_lock, lock_buf => nn_buf,
+        boxes => boxes, num_boxes => nboxes, boxes_upd => boxes_upd, busy => nn_busy,
+        last_cycles => last_cycles,
+        m_req => p_req(PORT_NN), m_we => p_we(PORT_NN), m_addr => p_addr(PORT_NN),
+        m_wdata => p_wdata(PORT_NN), m_ack => p_ack(PORT_NN), m_rdata => rdata,
+        dbg_wr_en => open, dbg_wr_addr => open, dbg_wr_data => open);
+  end generate;
+
+  g_yunet : if not USE_TYSON_NN generate
+    u_nn : entity work.nn_top
+      port map (
+        clk => clk, rst => rst, enable => cam_ok, have_frame => have_frame,
+        lock => nn_lock, lock_buf => nn_buf,
+        boxes => boxes, num_boxes => nboxes, boxes_upd => boxes_upd, busy => nn_busy,
+        last_cycles => last_cycles,
+        m_req => p_req(PORT_NN), m_we => p_we(PORT_NN), m_addr => p_addr(PORT_NN),
+        m_wdata => p_wdata(PORT_NN), m_ack => p_ack(PORT_NN), m_rdata => rdata,
+        dbg_layer_done => open, dbg_layer => open);
+  end generate;
 
   ---------------------------------------------------------------------------
   -- UART debug

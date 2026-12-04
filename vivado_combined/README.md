@@ -1,8 +1,14 @@
 # Combined design: open in Vivado, build, program
 
-Everything needed for the bitstream is in this folder: 25 VHDL files in `src/`,
+Everything needed for the bitstream is in this folder: the VHDL files in `src/`,
 the pin file in `constraints/`, and two Tcl scripts. No IP cores are needed
-(the clock is made with an MMCM primitive in `clk_gen.vhd`).
+(the clock is made with an MMCM primitive in `clk_gen.vhd`, and Tyson's
+weight/bias ROMs are plain VHDL constants made from his `.coe` files, so the
+Block Memory Generator IP isn't needed).
+
+Face detection uses **Tyson's NN** (`tyson_nn.vhd`, `convEngine.vhd`, ...).
+To build the older SRAM-based engine instead, set `USE_TYSON_NN` to `false`
+at the top of `src/top.vhd`.
 
 Board: Digilent **Cmod A7-35T** (`xc7a35tcpg236-1`).
 
@@ -39,7 +45,7 @@ setup slack it prints must be 0 or more.
 | RGB green / blue | video mode / picture mode (btn1 toggles) |
 
 btn0 is reset. Faces need to fill roughly a quarter to a half of the frame.
-The detector runs about 4 to 5 times a second.
+Tyson's NN runs about 70 times a second (about 14 ms per frame).
 
 When a Pmod VGA is plugged in, the same bitstream shows the 640x480 live
 video with green boxes around faces.
