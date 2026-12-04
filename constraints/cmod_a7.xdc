@@ -75,23 +75,27 @@ set_property -dict { PACKAGE_PIN K3  IOSTANDARD LVCMOS33 } [get_ports {vga_g[3]}
 set_property -dict { PACKAGE_PIN C15 IOSTANDARD LVCMOS33 } [get_ports vga_hs]
 set_property -dict { PACKAGE_PIN H1  IOSTANDARD LVCMOS33 } [get_ports vga_vs]
 
-## OV7670 camera on DIP pins 17-35
-set_property -dict { PACKAGE_PIN N3  IOSTANDARD LVCMOS33 } [get_ports cam_pclk]   ;# pio18, MRCC clock-capable
+## OV7670 camera on DIP pins 17-36
+# Camera pins follow Nick's breadboard wiring (nicknew/camera_pins.xdc).
+# pio numbers are from Digilent's Cmod A7 master XDC.
 set_property -dict { PACKAGE_PIN M1  IOSTANDARD LVCMOS33 } [get_ports cam_xclk]   ;# pio17
+set_property -dict { PACKAGE_PIN N3  IOSTANDARD LVCMOS33 } [get_ports cam_pclk]   ;# pio18, MRCC clock-capable
+set_property -dict { PACKAGE_PIN P3  IOSTANDARD LVCMOS33 } [get_ports cam_href]   ;# pio19
 set_property -dict { PACKAGE_PIN M2  IOSTANDARD LVCMOS33 } [get_ports cam_vsync]  ;# pio20
-set_property -dict { PACKAGE_PIN N1  IOSTANDARD LVCMOS33 } [get_ports cam_href]   ;# pio21
-set_property -dict { PACKAGE_PIN N2  IOSTANDARD LVCMOS33 } [get_ports {cam_d[0]}] ;# pio22
-set_property -dict { PACKAGE_PIN P1  IOSTANDARD LVCMOS33 } [get_ports {cam_d[1]}] ;# pio23
-set_property -dict { PACKAGE_PIN R3  IOSTANDARD LVCMOS33 } [get_ports {cam_d[2]}] ;# pio26
-set_property -dict { PACKAGE_PIN T3  IOSTANDARD LVCMOS33 } [get_ports {cam_d[3]}] ;# pio27
-set_property -dict { PACKAGE_PIN R2  IOSTANDARD LVCMOS33 } [get_ports {cam_d[4]}] ;# pio28
-set_property -dict { PACKAGE_PIN T1  IOSTANDARD LVCMOS33 } [get_ports {cam_d[5]}] ;# pio29
-set_property -dict { PACKAGE_PIN T2  IOSTANDARD LVCMOS33 } [get_ports {cam_d[6]}] ;# pio30
-set_property -dict { PACKAGE_PIN U1  IOSTANDARD LVCMOS33 } [get_ports {cam_d[7]}] ;# pio31
-set_property -dict { PACKAGE_PIN W2  IOSTANDARD LVCMOS33 PULLUP TRUE } [get_ports cam_sioc] ;# pio32
-set_property -dict { PACKAGE_PIN V2  IOSTANDARD LVCMOS33 PULLUP TRUE } [get_ports cam_siod] ;# pio33
-set_property -dict { PACKAGE_PIN W3  IOSTANDARD LVCMOS33 } [get_ports cam_reset]  ;# pio34
-set_property -dict { PACKAGE_PIN V3  IOSTANDARD LVCMOS33 } [get_ports cam_pwdn]   ;# pio35
+set_property -dict { PACKAGE_PIN N1  IOSTANDARD LVCMOS33 PULLUP TRUE } [get_ports cam_sioc] ;# pio21
+set_property -dict { PACKAGE_PIN N2  IOSTANDARD LVCMOS33 PULLUP TRUE } [get_ports cam_siod] ;# pio22
+set_property -dict { PACKAGE_PIN P1  IOSTANDARD LVCMOS33 } [get_ports cam_reset]  ;# pio23
+set_property -dict { PACKAGE_PIN R3  IOSTANDARD LVCMOS33 } [get_ports cam_pwdn]   ;# pio26
+set_property -dict { PACKAGE_PIN T3  IOSTANDARD LVCMOS33 } [get_ports {cam_d[0]}] ;# pio27
+set_property -dict { PACKAGE_PIN R2  IOSTANDARD LVCMOS33 } [get_ports {cam_d[1]}] ;# pio28
+set_property -dict { PACKAGE_PIN T1  IOSTANDARD LVCMOS33 } [get_ports {cam_d[2]}] ;# pio29
+set_property -dict { PACKAGE_PIN T2  IOSTANDARD LVCMOS33 } [get_ports {cam_d[3]}] ;# pio30
+set_property -dict { PACKAGE_PIN U1  IOSTANDARD LVCMOS33 } [get_ports {cam_d[4]}] ;# pio31
+set_property -dict { PACKAGE_PIN W2  IOSTANDARD LVCMOS33 } [get_ports {cam_d[5]}] ;# pio32
+# Nick's XDC comment says D6/D7 go to DIP 33/34, but the pins it assigns
+# (V3, W5) are pio35/pio36. The pins are kept; check the wire on the bench.
+set_property -dict { PACKAGE_PIN V3  IOSTANDARD LVCMOS33 } [get_ports {cam_d[6]}] ;# pio35
+set_property -dict { PACKAGE_PIN W5  IOSTANDARD LVCMOS33 } [get_ports {cam_d[7]}] ;# pio36
 
 ## Camera pixel clock (<= 24 MHz). Constrained at 24 MHz to be safe.
 create_clock -name cam_pclk -period 41.667 [get_ports cam_pclk]

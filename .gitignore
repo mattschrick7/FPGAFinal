@@ -18,3 +18,7 @@ python/model/quant_scales.npy
 # editors
 .vscode/
 *.swp
+# vivado_combined build output
+vivado_combined/project/
+vivado_combined/top.bit
+.Xil/

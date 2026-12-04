@@ -3,7 +3,7 @@
 --
 --   btn0 : reset
 --   btn1 : toggle picture mode (freeze the frame; boxes stay on the still)
---   led0 : camera configured        led1 : toggles after every inference
+--   led0 : camera configured        led1 : face detected (held >= 0.5 s)
 --   RGB  : green = video mode, blue = picture mode, red = camera FIFO overflow
 --   UART : 921600 8N1 debug port (python/uart_viewer.py)
 library ieee;
@@ -77,6 +77,12 @@ architecture rtl of top is
   signal boxes_upd, nn_busy : std_logic;
   signal last_cycles : unsigned(31 downto 0);
   signal status : std_logic_vector(7 downto 0);
+
+  -- face LED: on while the latest inference has a box, and held on for
+  -- FACE_HOLD cycles after the last face so a single hit is visible
+  constant FACE_HOLD : natural := SYS_CLK_HZ / 2;   -- 0.5 s
+  signal face_cnt : natural range 0 to FACE_HOLD := 0;
+  signal face_led : std_logic := '0';
 begin
   ---------------------------------------------------------------------------
   -- clocks and reset
@@ -196,10 +202,24 @@ begin
   -- LEDs
   ---------------------------------------------------------------------------
   led(0) <= cam_ok;
-  -- led(1) <= heartbeat;
-
-  -- LED1 lights when the latest completed inference found a face.
-  led(1) <= '1' when nboxes > 0 else '0';
+  -- LED1 lights when a face is detected. Works without a VGA monitor.
+  process(clk)
+  begin
+    if rising_edge(clk) then
+      if rst = '1' then
+        face_cnt <= 0;
+        face_led <= '0';
+      elsif nboxes > 0 then
+        face_cnt <= FACE_HOLD;
+        face_led <= '1';
+      elsif face_cnt /= 0 then
+        face_cnt <= face_cnt - 1;
+      else
+        face_led <= '0';
+      end if;
+    end if;
+  end process;
+  led(1) <= face_led;
 
   led0_r <= not cam_ovf;
   led0_g <= picture;            -- active low: on in video mode

@@ -31,6 +31,23 @@ Expected performance: **191 ms per inference** with the SRAM to itself, and
 
 ---
 
+## Combined build (start here)
+
+**`vivado_combined/`** is one folder with every source, the pin file and the
+Vivado scripts. Open it in Vivado and generate the bitstream; see
+[vivado_combined/README.md](vivado_combined/README.md). With no VGA monitor,
+**led1 lights when a face is detected**.
+
+How the team's code is combined:
+
+| Part | Used in the build | Notes |
+|---|---|---|
+| Camera wiring (Nick, `nicknew/camera_pins.xdc`) | yes, in `constraints/cmod_a7.xdc` | Nick's camera pins replace the old ones. `nicknew/` stays as Nick's standalone UART frame-grab test |
+| Camera RTL (Nick, `nicknew/*.vhd`) | no | `rtl/camera/` does the same job (SCCB init, DVP capture) and feeds the SRAM frame buffers through a CDC FIFO; Nick's top captures into BRAM and streams over UART at 12 MHz with a Clocking Wizard IP. Both read MSB-first RGB565, so the byte order matches |
+| Memory + display (Demi, `rtl/memory`, `rtl/display`) | yes | passes `tb_video` |
+| NN (Tyson, `tyson_nn/`) | no | needs Block Memory Generator IP that isn't in the repo, reads its input image from a file (`fileRead`, simulation only, not in the repo either), and stops at the raw head outputs (no box decode/NMS). `rtl/nn/` is the engine wired into `top.vhd`, and it is bit-exact with the Python model |
+| Post-processing, UART (Matthew) | yes | |
+
 ## Quick start
 
 ```bash
@@ -224,7 +241,7 @@ Based on the split in the proposal:
    overflowed. Live video should replace the colour bars.
    Use `python3 python/uart_viewer.py --port <COMx>` to grab frames and tune the
    OV7670 registers in `rtl/camera/ov7670_init.vhd` (colour, exposure, byte order).
-4. **Detection**: led1 blinks once per inference. Compare the FPGA boxes (green) and the
+4. **Detection**: led1 lights while a face is detected (held for at least 0.5 s). Compare the FPGA boxes (green) and the
    Python model's boxes (magenta) in the viewer on the same frame.
    They should match exactly; if they don't, it's a hardware/integration bug, not the model.
 5. Recalibrate on real frames (`export_vhdl.py --calib-dir`) and tune `--score`.

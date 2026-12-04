@@ -28,26 +28,28 @@ before powering up. If red and blue come out swapped, swap the
 
 ## OV7670 camera (module without FIFO, 18 pins)
 
+These pins follow Nick's breadboard wiring (`nicknew/camera_pins.xdc`).
+
 | OV7670 pin | Signal | Cmod A7 DIP pin | FPGA pin | Notes |
 |---|---|---|---|---|
 | 3V3 | power | Pmod JA pin 6 or 12 (VCC3V3) | | **not** DIP pin 24 -- see below |
 | GND | ground | GND (pin 25) | | |
-| SIOC | SCCB clock | 32 | W2 | 4.7 kΩ pull-up to 3.3 V recommended |
-| SIOD | SCCB data | 33 | V2 | 4.7 kΩ pull-up to 3.3 V **required** (open drain) |
-| VSYNC | frame sync | 20 | M2 | |
-| HREF | line valid | 21 | N1 | |
-| PCLK | pixel clock | 18 | N3 | clock-capable (MRCC) pin |
 | XCLK | 24 MHz in | 17 | M1 | driven by the FPGA |
-| D0 | data | 22 | N2 | |
-| D1 | data | 23 | P1 | |
-| D2 | data | 26 | R3 | |
-| D3 | data | 27 | T3 | |
-| D4 | data | 28 | R2 | |
-| D5 | data | 29 | T1 | |
-| D6 | data | 30 | T2 | |
-| D7 | data | 31 | U1 | |
-| RESET | reset (active low) | 34 | W3 | |
-| PWDN | power down (active high) | 35 | V3 | |
+| PCLK | pixel clock | 18 | N3 | clock-capable (MRCC) pin |
+| HREF | line valid | 19 | P3 | |
+| VSYNC | frame sync | 20 | M2 | |
+| SIOC | SCCB clock | 21 | N1 | 4.7 kΩ pull-up to 3.3 V recommended |
+| SIOD | SCCB data | 22 | N2 | 4.7 kΩ pull-up to 3.3 V **required** (open drain) |
+| RESET | reset (active low) | 23 | P1 | |
+| PWDN | power down (active high) | 26 | R3 | |
+| D0 | data | 27 | T3 | |
+| D1 | data | 28 | R2 | |
+| D2 | data | 29 | T1 | |
+| D3 | data | 30 | T2 | |
+| D4 | data | 31 | U1 | |
+| D5 | data | 32 | W2 | |
+| D6 | data | 35 | V3 | Nick's XDC comment said DIP 33; the pin it assigns (V3) is DIP 35 |
+| D7 | data | 36 | W5 | Nick's XDC comment said DIP 34; the pin it assigns (W5) is DIP 36 |
 
 **Camera power:** DIP pin 24 is `VU`, which carries 5 V from the USB host.
 It is not 3.3 V, so never connect it to the camera. The board's only 3.3 V
@@ -67,6 +69,6 @@ too weak for reliable SCCB, so add external 4.7 kΩ resistors.
 | btn0 | reset |
 | btn1 | toggle picture mode |
 | led0 | camera configured over SCCB |
-| led1 | toggles after every finished inference (blinks at the detection rate) |
+| led1 | **face detected**: on while a face is in frame, held at least 0.5 s (no VGA monitor needed) |
 | RGB LED | green = video mode, blue = picture mode, red = camera FIFO overflow |
 | USB UART | 921600 baud debug port (`python/uart_viewer.py`) |
