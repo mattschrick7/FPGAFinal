@@ -62,7 +62,7 @@ architecture sim of tb_video is
   end function;
   constant FRAME : frame_t := load;
 begin
-  clk <= not clk after 5 ns when not finished;
+  clk <= not clk after 6.666666667 ns when not finished;   -- 75 MHz
 
   u_cam_model : entity work.ov7670_model
     generic map (FRAME_FILE => VEC & "/frame.hex", PCLK_PERIOD => 160 ns)
@@ -197,7 +197,8 @@ begin
     hs_lo := now - hs_t0;
     wait until falling_edge(vhs);
     report "hsync low " & time'image(hs_lo) & ", line period " & time'image(now - hs_t0);
-    if hs_lo /= 96 * 40 ns or now - hs_t0 /= 800 * 40 ns then bad := bad + 1; end if;
+    -- 75 MHz / 3 is not an exact number of fs, so allow 1 ns of rounding
+    if abs(hs_lo - 96 * 40 ns) > 1 ns or abs((now - hs_t0) - 800 * 40 ns) > 1 ns then bad := bad + 1; end if;
 
     -- 5. picture mode freezes the display buffer
     picture <= '1';

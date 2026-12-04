@@ -62,7 +62,7 @@ architecture sim of tb_nn is
     return bad;
   end function;
 begin
-  clk <= not clk after 5 ns when not finished;
+  clk <= not clk after 6.666666667 ns when not finished;   -- 75 MHz
 
   u_sram_model : entity work.sram_model
     port map (addr => sa, dq => dq, ce_n => ce_n, oe_n => oe_n, we_n => we_n);
@@ -172,7 +172,7 @@ begin
     end loop;
     file_close(f);
     report "inference took " & integer'image(to_integer(cycles)) & " cycles ("
-           & integer'image(to_integer(cycles) / 100000) & " ms at 100 MHz)";
+           & integer'image(to_integer(cycles) / 75000) & " ms at 75 MHz)";
     report "layers checked: " & integer'image(layers_seen) & " / " & integer'image(NUM_LAYERS);
     if err_layers + bad = 0 and layers_seen = NUM_LAYERS then
       report "TB_NN PASS" severity note;

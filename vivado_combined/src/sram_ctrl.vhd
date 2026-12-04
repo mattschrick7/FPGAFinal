@@ -5,7 +5,7 @@ use work.fpga_pkg.all;
 
 entity sram_ctrl is
   generic (
-    -- Defaults preserve the project's four-port, 100 MHz memory interface.
+    -- Defaults preserve the project's four-port memory interface (2 cycles per access, 26.7 ns at 75 MHz).
     N : positive := NUM_SRAM_PORTS;
     READ_CYCLES : positive := 2;
     WRITE_CYCLES : positive := 2

@@ -11,7 +11,7 @@ use ieee.numeric_std.all;
 use work.fpga_pkg.all;
 
 entity debug_uart is
-  generic (CLK_HZ : natural := 100_000_000; BAUD : natural := 921_600);
+  generic (CLK_HZ : natural := 75_000_000; BAUD : natural := 921_600);
   port (
     clk  : in  std_logic;
     rst  : in  std_logic;

@@ -25,7 +25,7 @@ Oluwademilade Adeniran · Tyson Bhalla · Nick Pham · Matthew Schricker
 | Vivado synthesis / timing | **not run yet** (no Vivado where this was written). See *Bring-up* below |
 | On hardware | **not tested yet**: OV7670 register values and the Pmod VGA pin order need a check on the bench |
 
-Expected performance: **191 ms per inference** with the SRAM to itself, and
+Expected performance of the older `rtl/nn` engine (at the original 100 MHz): **191 ms per inference** with the SRAM to itself, and
 200–260 ms in the full system (the VGA and camera have SRAM priority), so
 **~4–5 detections/s**. Video runs at the full 60 Hz VGA / ~30 fps camera rate regardless.
 
@@ -41,8 +41,8 @@ Vivado scripts. Open it in Vivado and generate the bitstream; see
 How the team's code is combined:
 
 **Face detection** runs on Tyson's NN. All of its activations stay in on-chip
-BRAM, so an inference takes **~14 ms (about 70 detections/s)**, against
-~200 ms for the SRAM-based `rtl/nn` engine. `tb_tyson` checks every one of the
+BRAM, so an inference takes **~19 ms at 75 MHz (about 50 detections/s)**, against
+~270 ms for the SRAM-based `rtl/nn` engine. `tb_tyson` checks every one of the
 70,296 feature-map RAM writes against `python/tyson_model.py` (a bit-exact
 model of Tyson's integer math), and the boxes that model finds match the float
 YuNet model's within a few pixels on the test images.
@@ -113,7 +113,7 @@ docs/WIRING.md
 ## Architecture
 
 ```
-            PCLK domain              |                 100 MHz system domain
+            PCLK domain              |                 75 MHz system domain 
                                      |
  OV7670 --DVP--> dvp_capture --> async_fifo --> cam_writer --+
    ^  ^                              |                        |      +-------------------+
@@ -129,9 +129,11 @@ docs/WIRING.md
                                      |   frame_buffer_mgr (which frame is camera / display / locked)
 ```
 
-* **Two clock domains**: camera PCLK and the 100 MHz system clock. VGA runs in the
-  system domain with a 25 MHz pixel *enable* (clk/4), which removes a CDC from the
-  SRAM path. 12 MHz board clock → MMCM → 100 MHz system clock and the 24 MHz camera XCLK.
+* **Two clock domains**: camera PCLK and the 75 MHz system clock. VGA runs in the
+  system domain with a 25 MHz pixel *enable* (clk/3), which removes a CDC from the
+  SRAM path. 12 MHz board clock → MMCM → 75 MHz system clock and the 24 MHz camera XCLK.
+  The system clock was lowered from 100 MHz so the single-cycle requant stages in
+  Tyson's `convEngine` (51-bit round/shift/saturate, 32×19 multiply) have time to settle.
 * **SRAM memory map**
 
   | Address | Contents |

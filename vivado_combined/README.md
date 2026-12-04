@@ -45,7 +45,7 @@ setup slack it prints must be 0 or more.
 | RGB green / blue | video mode / picture mode (btn1 toggles) |
 
 btn0 is reset. Faces need to fill roughly a quarter to a half of the frame.
-Tyson's NN runs about 70 times a second (about 14 ms per frame).
+Tyson's NN runs about 50 times a second (about 19 ms per frame at the 75 MHz system clock).
 
 When a Pmod VGA is plugged in, the same bitstream shows the 640x480 live
 video with green boxes around faces.

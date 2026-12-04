@@ -7,7 +7,7 @@ use ieee.numeric_std.all;
 
 entity sccb_master is
   generic (
-    CLK_HZ  : natural := 100_000_000;
+    CLK_HZ  : natural := 75_000_000;
     SCCB_HZ : natural := 100_000;
     DEV_ID  : std_logic_vector(7 downto 0) := x"42"   -- OV7670 write address
   );

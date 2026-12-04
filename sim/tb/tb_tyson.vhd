@@ -35,7 +35,7 @@ architecture sim of tb_tyson is
   signal wr_addr : unsigned(FMAP_ADDR_W-1 downto 0);
   signal wr_data : word_t;
 begin
-  clk <= not clk after 5 ns when not finished;
+  clk <= not clk after 6.666666667 ns when not finished;   -- 75 MHz
 
   u_sram_model : entity work.sram_model
     port map (addr => sa, dq => dq, ce_n => ce_n, oe_n => oe_n, we_n => we_n);
@@ -150,7 +150,7 @@ begin
     end loop;
     file_close(f);
     report "inference took " & integer'image(to_integer(cycles)) & " cycles ("
-           & integer'image(to_integer(cycles) / 100000) & " ms at 100 MHz), "
+           & integer'image(to_integer(cycles) / 75000) & " ms at 75 MHz), "
            & integer'image(nbox) & " box(es)";
     report "RAM writes checked: " & integer'image(wr_count) & ", mismatches: " & integer'image(wr_errs);
     if wr_errs + bad = 0 and wr_count > 0 then

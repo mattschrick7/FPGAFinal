@@ -8,7 +8,9 @@ package fpga_pkg is
   ---------------------------------------------------------------------------
   -- Clocking
   ---------------------------------------------------------------------------
-  constant SYS_CLK_HZ : natural := 100_000_000;
+  -- 75 MHz (MMCM in clk_gen.vhd). Every CLK_HZ generic defaults to this value.
+  -- The VGA pixel enable in vga_display.vhd is clk/3 = 25 MHz.
+  constant SYS_CLK_HZ : natural := 75_000_000;
 
   ---------------------------------------------------------------------------
   -- Camera frame (OV7670 QQVGA, RGB565, 2 bytes/pixel, byte0 = RRRRRGGG)

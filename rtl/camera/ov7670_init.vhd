@@ -10,7 +10,7 @@ use ieee.numeric_std.all;
 
 entity ov7670_init is
   generic (
-    CLK_HZ   : natural := 100_000_000;
+    CLK_HZ   : natural := 75_000_000;
     SCCB_HZ  : natural := 100_000;
     DELAY_MS : natural := 10          -- wait after power-up and after soft reset
   );
